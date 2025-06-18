@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,24 +6,22 @@ import { ArrowLeft, RotateCcw } from 'lucide-react';
 import { useApp, useTheme } from '../pages/Index';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { playKeyboardSound } from '../utils/keyboardSounds';
+import { useSoundSettings } from '../contexts/SoundContext';
+import { useAccessibility } from '../contexts/AccessibilityContext';
+import { textCategories, getTextsByDifficulty, programmingLanguages } from '../data/practiceTexts';
 import TypingStats from './TypingStats';
 import TypingTextDisplay from './TypingTextDisplay';
 import TypingInput from './TypingInput';
-
-const practiceTexts = [
-  "The quick brown fox jumps over the lazy dog near the riverbank.",
-  "In the heart of the dense jungle, ancient dinosaurs roamed freely among towering ferns and moss-covered rocks.",
-  "Technology advances rapidly in our modern world, connecting people across vast distances and enabling incredible innovations.",
-  "The art of typing requires patience, practice, and persistence to achieve mastery and speed.",
-  "Prehistoric creatures once dominated the Earth with their massive size and incredible strength.",
-  "Learning new skills opens doors to endless possibilities and personal growth opportunities.",
-  "The rhythmic sound of rainfall creates a peaceful atmosphere for concentration and reflection.",
-  "Digital literacy has become essential in today's interconnected global society and economy."
-];
+import SessionAchievements from './SessionAchievements';
+import KeyAccuracyBreakdown from './KeyAccuracyBreakdown';
+import ParticleEffect from './ParticleEffect';
 
 const TypingGUI = () => {
   const { setCurrentPage, setResults, textOptions } = useApp();
   const { theme, fontSize } = useTheme();
+  const { volume, soundEnabled } = useSoundSettings();
+  const { highContrast, fontWeight } = useAccessibility();
+  
   const [currentText, setCurrentText] = useState('');
   const [userInput, setUserInput] = useState('');
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -36,6 +33,7 @@ const TypingGUI = () => {
   const [wpmHistory, setWpmHistory] = useState<Array<{time: number, wpm: number}>>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [animatingIndex, setAnimatingIndex] = useState<number | null>(null);
+  const [particleEffect, setParticleEffect] = useState({ trigger: false, position: { x: 0, y: 0 } });
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const customizeText = (text: string): string => {
@@ -58,9 +56,31 @@ const TypingGUI = () => {
   };
 
   useEffect(() => {
-    const randomText = practiceTexts[Math.floor(Math.random() * practiceTexts.length)];
-    const customized = customizeText(randomText);
-    setCurrentText(customized);
+    // Check for custom text first
+    const customText = sessionStorage.getItem('customPracticeText');
+    if (customText) {
+      setCurrentText(customizeText(customText));
+      sessionStorage.removeItem('customPracticeText');
+    } else {
+      // Get text from selected category with difficulty/language
+      let texts: string[] = [];
+      
+      if (textOptions.category === 'programming' && textOptions.language) {
+        texts = getTextsByDifficulty(textOptions.category, textOptions.difficulty, textOptions.language);
+      } else {
+        texts = getTextsByDifficulty(textOptions.category, textOptions.difficulty);
+      }
+      
+      if (texts.length === 0) {
+        // Fallback to first category if no texts found
+        const category = textCategories.find(cat => cat.id === textOptions.category);
+        texts = Array.isArray(category?.texts) ? category.texts : [];
+      }
+      
+      const randomText = texts[Math.floor(Math.random() * texts.length)] || 'The quick brown fox jumps over the lazy dog.';
+      const customized = textOptions.category === 'programming' ? randomText : customizeText(randomText);
+      setCurrentText(customized);
+    }
   }, [textOptions]);
 
   useEffect(() => {
@@ -129,21 +149,42 @@ const TypingGUI = () => {
       const expectedChar = currentText[userInput.length - 1];
       
       if (lastChar === expectedChar) {
-        playKeyboardSound('keypress');
+        playKeyboardSound('keypress', volume, soundEnabled);
+        // Trigger particle effect
+        setParticleEffect({
+          trigger: true,
+          position: { x: Math.random() * window.innerWidth, y: Math.random() * 200 + 200 }
+        });
       } else {
-        playKeyboardSound('error');
+        playKeyboardSound('error', volume, soundEnabled);
       }
       
       setAnimatingIndex(userInput.length - 1);
       const timer = setTimeout(() => setAnimatingIndex(null), 800);
       return () => clearTimeout(timer);
     }
-  }, [userInput.length, currentText]);
+  }, [userInput.length, currentText, volume, soundEnabled]);
 
   const handleRestart = () => {
-    const randomText = practiceTexts[Math.floor(Math.random() * practiceTexts.length)];
-    const customized = customizeText(randomText);
+    // Get new text from category with difficulty/language
+    let texts: string[] = [];
+    
+    if (textOptions.category === 'programming' && textOptions.language) {
+      texts = getTextsByDifficulty(textOptions.category, textOptions.difficulty, textOptions.language);
+    } else {
+      texts = getTextsByDifficulty(textOptions.category, textOptions.difficulty);
+    }
+    
+    if (texts.length === 0) {
+      // Fallback to first category if no texts found
+      const category = textCategories.find(cat => cat.id === textOptions.category);
+      texts = Array.isArray(category?.texts) ? category.texts : [];
+    }
+    
+    const randomText = texts[Math.floor(Math.random() * texts.length)] || 'The quick brown fox jumps over the lazy dog.';
+    const customized = textOptions.category === 'programming' ? randomText : customizeText(randomText);
     setCurrentText(customized);
+    
     setUserInput('');
     setStartTime(null);
     setWpm(0);
@@ -195,7 +236,7 @@ const TypingGUI = () => {
   if (isComplete) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className={`${getCardStyle()} w-full max-w-2xl animate-fade-in shadow-2xl`}>
+        <Card className={`${getCardStyle()} w-full max-w-4xl animate-fade-in shadow-2xl`}>
           <CardHeader className="text-center">
             <CardTitle className={`text-3xl ${getTextColors()}`}>🎉 Test Complete!</CardTitle>
           </CardHeader>
@@ -215,6 +256,9 @@ const TypingGUI = () => {
                 <p className={`${getTextColors()} opacity-70`}>Accuracy</p>
               </div>
             </div>
+
+            {/* Session Achievements */}
+            <SessionAchievements wpm={wpm} accuracy={accuracy} streak={longestStreak} errors={errors} />
 
             <div className="flex gap-4">
               <Button 
@@ -238,7 +282,10 @@ const TypingGUI = () => {
   }
 
   return (
-    <div className="min-h-screen p-4 space-y-6">
+    <div className={`min-h-screen p-4 space-y-6 ${highContrast ? 'contrast-125' : ''}`}>
+      {/* Particle Effects */}
+      <ParticleEffect trigger={particleEffect.trigger} position={particleEffect.position} />
+      
       {/* Header */}
       <div className="flex items-center justify-between">
         <Button 
@@ -248,7 +295,9 @@ const TypingGUI = () => {
           <ArrowLeft className="w-4 h-4 mr-2" />
           Home
         </Button>
-        <h1 className={`text-2xl font-bold ${getTextColors()}`}>🦖 Typing Practice</h1>
+        <h1 className={`text-2xl font-bold ${getTextColors()}`} style={{ fontWeight }}>
+          🦖 Typing Practice
+        </h1>
         <Button 
           onClick={handleRestart}
           className={`${getButtonStyle()} text-white hover:scale-105 transition-all duration-200`}
@@ -265,7 +314,7 @@ const TypingGUI = () => {
       <Card className={`${getCardStyle()}`}>
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-2">
-            <p className={`${getTextColors()} font-medium`}>Progress</p>
+            <p className={`${getTextColors()} font-medium`} style={{ fontWeight }}>Progress</p>
             <p className={`${getTextColors()} text-sm opacity-80`}>{Math.round(progress)}%</p>
           </div>
           <Progress value={progress} className="h-3" />
@@ -288,11 +337,16 @@ const TypingGUI = () => {
         inputRef={inputRef}
       />
 
+      {/* Key Accuracy Breakdown */}
+      {userInput.length > 20 && (
+        <KeyAccuracyBreakdown userInput={userInput} currentText={currentText} />
+      )}
+
       {/* WPM Chart */}
       {wpmHistory.length > 0 && (
         <Card className={`${getCardStyle()}`}>
           <CardHeader>
-            <CardTitle className={`${getTextColors()}`}>WPM Over Time</CardTitle>
+            <CardTitle className={`${getTextColors()}`} style={{ fontWeight }}>WPM Over Time</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={200}>
@@ -312,9 +366,9 @@ const TypingGUI = () => {
                 <Line 
                   type="monotone" 
                   dataKey="wpm" 
-                  stroke={theme === 'navy' ? '#60a5fa' : theme === 'danger' ? '#fb923c' : '#34d399'}
+                  stroke={theme === 'navy' ? '#60a5fa' : theme === 'danger' ? '#fb923c' : theme === 'jurassic' ? '#f59e0b' : theme === 'ice-age' ? '#06b6d4' : theme === 'volcanic' ? '#ef4444' : '#34d399'}
                   strokeWidth={3}
-                  dot={{ fill: theme === 'navy' ? '#60a5fa' : theme === 'danger' ? '#fb923c' : '#34d399', strokeWidth: 2, r: 5 }}
+                  dot={{ fill: theme === 'navy' ? '#60a5fa' : theme === 'danger' ? '#fb923c' : theme === 'jurassic' ? '#f59e0b' : theme === 'ice-age' ? '#06b6d4' : theme === 'volcanic' ? '#ef4444' : '#34d399', strokeWidth: 2, r: 5 }}
                   activeDot={{ r: 7, stroke: 'white', strokeWidth: 2 }}
                 />
               </LineChart>

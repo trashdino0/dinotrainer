@@ -1,33 +1,64 @@
 
-export const playKeyboardSound = (type: 'keypress' | 'error' | 'complete') => {
+export const playKeyboardSound = (type: 'keypress' | 'error' | 'complete', volume: number = 0.3, enabled: boolean = true) => {
+  if (!enabled) return;
+  
   const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
   
   if (type === 'keypress') {
-    // Create a more realistic creamy linear switch sound
-    // This mimics the downstroke and upstroke of a linear switch
+    // Enhanced creamy linear switch sound with more realistic characteristics
     
-    // Downstroke (key press)
-    const downOscillator = audioContext.createOscillator();
+    // Primary downstroke with multiple frequency components
+    const downOscillator1 = audioContext.createOscillator();
+    const downOscillator2 = audioContext.createOscillator();
     const downGain = audioContext.createGain();
     const downFilter = audioContext.createBiquadFilter();
     
-    downOscillator.connect(downFilter);
+    // Create slight frequency variations for more realistic sound
+    const baseFreq = 280 + Math.random() * 40;
+    downOscillator1.frequency.setValueAtTime(baseFreq, audioContext.currentTime);
+    downOscillator2.frequency.setValueAtTime(baseFreq * 1.5, audioContext.currentTime);
+    
+    downOscillator1.connect(downFilter);
+    downOscillator2.connect(downFilter);
     downFilter.connect(downGain);
     downGain.connect(audioContext.destination);
     
-    // Linear switch characteristics: quick, clean, no tactile bump
-    downOscillator.frequency.setValueAtTime(280 + Math.random() * 40, audioContext.currentTime);
+    // Linear switch characteristics: smooth, consistent travel
     downFilter.frequency.setValueAtTime(1200, audioContext.currentTime);
-    downFilter.Q.setValueAtTime(2, audioContext.currentTime);
+    downFilter.Q.setValueAtTime(2.5, audioContext.currentTime);
     
     downGain.gain.setValueAtTime(0, audioContext.currentTime);
-    downGain.gain.linearRampToValueAtTime(0.02, audioContext.currentTime + 0.005);
-    downGain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.025);
+    downGain.gain.linearRampToValueAtTime(volume * 0.15, audioContext.currentTime + 0.003);
+    downGain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.02);
     
-    downOscillator.start(audioContext.currentTime);
-    downOscillator.stop(audioContext.currentTime + 0.025);
+    downOscillator1.start(audioContext.currentTime);
+    downOscillator2.start(audioContext.currentTime);
+    downOscillator1.stop(audioContext.currentTime + 0.02);
+    downOscillator2.stop(audioContext.currentTime + 0.02);
     
-    // Upstroke (key release) - delayed slightly
+    // Bottom-out contact sound (very brief)
+    setTimeout(() => {
+      const contactOsc = audioContext.createOscillator();
+      const contactGain = audioContext.createGain();
+      const contactFilter = audioContext.createBiquadFilter();
+      
+      contactOsc.connect(contactFilter);
+      contactFilter.connect(contactGain);
+      contactGain.connect(audioContext.destination);
+      
+      contactOsc.frequency.setValueAtTime(180 + Math.random() * 20, audioContext.currentTime);
+      contactFilter.frequency.setValueAtTime(600, audioContext.currentTime);
+      contactFilter.Q.setValueAtTime(1.8, audioContext.currentTime);
+      
+      contactGain.gain.setValueAtTime(0, audioContext.currentTime);
+      contactGain.gain.linearRampToValueAtTime(volume * 0.08, audioContext.currentTime + 0.001);
+      contactGain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.008);
+      
+      contactOsc.start(audioContext.currentTime);
+      contactOsc.stop(audioContext.currentTime + 0.008);
+    }, 8);
+    
+    // Upstroke return sound (delayed)
     setTimeout(() => {
       const upOscillator = audioContext.createOscillator();
       const upGain = audioContext.createGain();
@@ -37,20 +68,20 @@ export const playKeyboardSound = (type: 'keypress' | 'error' | 'complete') => {
       upFilter.connect(upGain);
       upGain.connect(audioContext.destination);
       
-      upOscillator.frequency.setValueAtTime(220 + Math.random() * 30, audioContext.currentTime);
+      upOscillator.frequency.setValueAtTime(220 + Math.random() * 25, audioContext.currentTime);
       upFilter.frequency.setValueAtTime(800, audioContext.currentTime);
-      upFilter.Q.setValueAtTime(1.5, audioContext.currentTime);
+      upFilter.Q.setValueAtTime(1.2, audioContext.currentTime);
       
       upGain.gain.setValueAtTime(0, audioContext.currentTime);
-      upGain.gain.linearRampToValueAtTime(0.015, audioContext.currentTime + 0.003);
-      upGain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.02);
+      upGain.gain.linearRampToValueAtTime(volume * 0.1, audioContext.currentTime + 0.002);
+      upGain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.015);
       
       upOscillator.start(audioContext.currentTime);
-      upOscillator.stop(audioContext.currentTime + 0.02);
-    }, 15);
+      upOscillator.stop(audioContext.currentTime + 0.015);
+    }, 25);
     
   } else if (type === 'error') {
-    // Softer error sound
+    // Gentle error sound with warmth
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
     const filter = audioContext.createBiquadFilter();
@@ -59,19 +90,21 @@ export const playKeyboardSound = (type: 'keypress' | 'error' | 'complete') => {
     filter.connect(gainNode);
     gainNode.connect(audioContext.destination);
     
-    oscillator.frequency.setValueAtTime(150, audioContext.currentTime);
-    filter.frequency.setValueAtTime(400, audioContext.currentTime);
-    filter.Q.setValueAtTime(3, audioContext.currentTime);
+    oscillator.frequency.setValueAtTime(140, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(120, audioContext.currentTime + 0.15);
     
-    gainNode.gain.setValueAtTime(0.03, audioContext.currentTime);
+    filter.frequency.setValueAtTime(400, audioContext.currentTime);
+    filter.Q.setValueAtTime(2.5, audioContext.currentTime);
+    
+    gainNode.gain.setValueAtTime(volume * 0.25, audioContext.currentTime);
     gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.2);
     
     oscillator.start(audioContext.currentTime);
     oscillator.stop(audioContext.currentTime + 0.2);
     
   } else if (type === 'complete') {
-    // Pleasant completion chime
-    const frequencies = [523.25, 659.25, 783.99]; // C5, E5, G5 chord
+    // Triumphant completion chord progression
+    const frequencies = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
     
     frequencies.forEach((freq, index) => {
       setTimeout(() => {
@@ -87,12 +120,12 @@ export const playKeyboardSound = (type: 'keypress' | 'error' | 'complete') => {
         filter.frequency.setValueAtTime(2000, audioContext.currentTime);
         filter.Q.setValueAtTime(1, audioContext.currentTime);
         
-        gainNode.gain.setValueAtTime(0.06, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.8);
+        gainNode.gain.setValueAtTime(volume * 0.4, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 1.2);
         
         oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.8);
-      }, index * 100);
+        oscillator.stop(audioContext.currentTime + 1.2);
+      }, index * 80);
     });
   }
 };

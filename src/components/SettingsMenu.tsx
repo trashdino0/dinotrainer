@@ -1,21 +1,20 @@
-
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { ArrowLeft } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { useApp, useTheme, Theme } from '../pages/Index';
-
-interface TextOptions {
-  includeCapitalization: boolean;
-  includePunctuation: boolean;
-  includeNumbers: boolean;
-}
+import { useSoundSettings } from '../contexts/SoundContext';
+import { useAccessibility } from '../contexts/AccessibilityContext';
+import { textCategories, difficultyLevels, programmingLanguages } from '../data/practiceTexts';
 
 const SettingsMenu = () => {
   const { setCurrentPage, textOptions, setTextOptions } = useApp();
   const { theme, setTheme, fontSize, setFontSize } = useTheme();
+  const { volume, setVolume, soundEnabled, setSoundEnabled } = useSoundSettings();
+  const { highContrast, setHighContrast, fontWeight, setFontWeight } = useAccessibility();
 
   const getTextColors = () => {
     switch (theme) {
@@ -64,7 +63,7 @@ const SettingsMenu = () => {
     return 'border-white/20 hover:border-white/40 hover:bg-white/10';
   };
 
-  const handleTextOptionChange = (key: keyof TextOptions, value: boolean) => {
+  const handleTextOptionChange = (key: keyof typeof textOptions, value: any) => {
     setTextOptions({
       ...textOptions,
       [key]: value
@@ -74,7 +73,10 @@ const SettingsMenu = () => {
   const themes = [
     { id: 'default' as Theme, name: 'Dino Green', emoji: '🦕', description: 'Classic prehistoric adventure', color: 'emerald' },
     { id: 'navy' as Theme, name: 'Ocean Deep', emoji: '🌊', description: 'Deep ocean mysteries', color: 'blue' },
-    { id: 'danger' as Theme, name: 'Volcanic Fire', emoji: '🌋', description: 'Volcanic eruption excitement', color: 'orange' }
+    { id: 'danger' as Theme, name: 'Volcanic Fire', emoji: '🌋', description: 'Volcanic eruption excitement', color: 'orange' },
+    { id: 'jurassic' as Theme, name: 'Jurassic Amber', emoji: '🦴', description: 'Ancient amber preservation', color: 'amber' },
+    { id: 'ice-age' as Theme, name: 'Ice Age', emoji: '🧊', description: 'Frozen tundra adventure', color: 'cyan' },
+    { id: 'volcanic' as Theme, name: 'Lava Flow', emoji: '🔥', description: 'Molten rock intensity', color: 'red' }
   ];
 
   return (
@@ -112,7 +114,7 @@ const SettingsMenu = () => {
                     <p className={`text-sm ${getTextColors()} opacity-70`}>{themeOption.description}</p>
                     {theme === themeOption.id && (
                       <div className="mt-2">
-                        <span className={`px-2 py-1 ${themeOption.id === 'navy' ? 'bg-blue-500' : themeOption.id === 'danger' ? 'bg-orange-500' : 'bg-emerald-500'} text-white rounded-full text-xs font-semibold shadow-md`}>
+                        <span className={`px-2 py-1 ${themeOption.color === 'emerald' ? 'bg-emerald-500' : themeOption.color === 'blue' ? 'bg-blue-500' : themeOption.color === 'orange' ? 'bg-orange-500' : themeOption.color === 'amber' ? 'bg-amber-500' : themeOption.color === 'cyan' ? 'bg-cyan-500' : 'bg-red-500'} text-white rounded-full text-xs font-semibold shadow-md`}>
                           ✨ Active
                         </span>
                       </div>
@@ -124,53 +126,172 @@ const SettingsMenu = () => {
           </CardContent>
         </Card>
 
+        {/* Sound Settings */}
+        <Card className={`${getCardStyle()} animate-fade-in shadow-2xl`} style={{ animationDelay: '0.1s' }}>
+          <CardHeader>
+            <CardTitle className={`${getTextColors()}`}>🔊 Sound Settings</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+              <div className="flex items-center gap-3">
+                {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                <div>
+                  <h3 className={`font-medium ${getTextColors()}`}>Sound Effects</h3>
+                  <p className={`text-sm ${getTextColors()} opacity-70`}>Enable keyboard sounds</p>
+                </div>
+              </div>
+              <Switch
+                checked={soundEnabled}
+                onCheckedChange={setSoundEnabled}
+              />
+            </div>
+
+            {soundEnabled && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className={`${getTextColors()}`}>Volume: {Math.round(volume * 100)}%</span>
+                  <span className={`${getTextColors()} opacity-70 text-sm`}>Range: 0-100%</span>
+                </div>
+                <Slider
+                  value={[volume * 100]}
+                  onValueChange={(value) => setVolume(value[0] / 100)}
+                  max={100}
+                  min={0}
+                  step={5}
+                  className="w-full"
+                />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Text Customization */}
         <Card className={`${getCardStyle()} animate-fade-in shadow-2xl`} style={{ animationDelay: '0.2s' }}>
           <CardHeader>
             <CardTitle className={`${getTextColors()}`}>📝 Text Customization</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
-                <div>
-                  <h3 className={`font-medium ${getTextColors()}`}>Capitalization</h3>
-                  <p className={`text-sm ${getTextColors()} opacity-70`}>Include uppercase letters</p>
-                </div>
-                <Switch
-                  checked={textOptions.includeCapitalization}
-                  onCheckedChange={(checked) => handleTextOptionChange('includeCapitalization', checked)}
-                />
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className={`block font-medium ${getTextColors()} mb-2`}>Text Category</label>
+                <Select value={textOptions.category} onValueChange={(value) => handleTextOptionChange('category', value)}>
+                  <SelectTrigger className="bg-black/20 border-white/20 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-white/20 text-white">
+                    {textCategories.map(category => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.emoji} {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+              {textOptions.category === 'programming' ? (
                 <div>
-                  <h3 className={`font-medium ${getTextColors()}`}>Punctuation</h3>
-                  <p className={`text-sm ${getTextColors()} opacity-70`}>Include punctuation marks</p>
+                  <label className={`block font-medium ${getTextColors()} mb-2`}>Programming Language</label>
+                  <Select value={textOptions.language || 'javascript'} onValueChange={(value) => handleTextOptionChange('language', value)}>
+                    <SelectTrigger className="bg-black/20 border-white/20 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-gray-800 border-white/20 text-white">
+                      {Object.entries(programmingLanguages).map(([key, lang]) => (
+                        <SelectItem key={key} value={key}>
+                          {lang.emoji} {lang.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <Switch
-                  checked={textOptions.includePunctuation}
-                  onCheckedChange={(checked) => handleTextOptionChange('includePunctuation', checked)}
-                />
-              </div>
-
-              <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+              ) : (
                 <div>
-                  <h3 className={`font-medium ${getTextColors()}`}>Numbers</h3>
-                  <p className={`text-sm ${getTextColors()} opacity-70`}>Include numeric characters</p>
+                  <label className={`block font-medium ${getTextColors()} mb-2`}>Difficulty Level</label>
+                  <Select value={textOptions.difficulty} onValueChange={(value) => handleTextOptionChange('difficulty', value)}>
+                    <SelectTrigger className="bg-black/20 border-white/20 text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-gray-800 border-white/20 text-white">
+                      {Object.entries(difficultyLevels).map(([key, level]) => (
+                        <SelectItem key={key} value={key}>
+                          {level.emoji} {level.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <Switch
-                  checked={textOptions.includeNumbers}
-                  onCheckedChange={(checked) => handleTextOptionChange('includeNumbers', checked)}
-                />
-              </div>
+              )}
             </div>
 
-            <div className="p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
-              <h4 className={`font-medium ${getTextColors()} mb-2`}>💡 Quick Tips</h4>
-              <div className="space-y-1 text-sm">
-                <p className={`${getTextColors()} opacity-70`}>• Turn off capitalization for easier practice</p>
-                <p className={`${getTextColors()} opacity-70`}>• Disable punctuation to focus on letter typing</p>
-                <p className={`${getTextColors()} opacity-70`}>• Enable numbers for comprehensive practice</p>
+            {textOptions.category !== 'programming' && (
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+                  <div>
+                    <h3 className={`font-medium ${getTextColors()}`}>Capitalization</h3>
+                    <p className={`text-sm ${getTextColors()} opacity-70`}>Include uppercase letters</p>
+                  </div>
+                  <Switch
+                    checked={textOptions.includeCapitalization}
+                    onCheckedChange={(checked) => handleTextOptionChange('includeCapitalization', checked)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+                  <div>
+                    <h3 className={`font-medium ${getTextColors()}`}>Punctuation</h3>
+                    <p className={`text-sm ${getTextColors()} opacity-70`}>Include punctuation marks</p>
+                  </div>
+                  <Switch
+                    checked={textOptions.includePunctuation}
+                    onCheckedChange={(checked) => handleTextOptionChange('includePunctuation', checked)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+                  <div>
+                    <h3 className={`font-medium ${getTextColors()}`}>Numbers</h3>
+                    <p className={`text-sm ${getTextColors()} opacity-70`}>Include numeric characters</p>
+                  </div>
+                  <Switch
+                    checked={textOptions.includeNumbers}
+                    onCheckedChange={(checked) => handleTextOptionChange('includeNumbers', checked)}
+                  />
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Accessibility Settings */}
+        <Card className={`${getCardStyle()} animate-fade-in shadow-2xl`} style={{ animationDelay: '0.3s' }}>
+          <CardHeader>
+            <CardTitle className={`${getTextColors()}`}>♿ Accessibility</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex items-center justify-between p-4 rounded-lg bg-black/20 backdrop-blur-sm border border-white/10">
+                <div>
+                  <h3 className={`font-medium ${getTextColors()}`}>High Contrast</h3>
+                  <p className={`text-sm ${getTextColors()} opacity-70`}>Enhanced visibility</p>
+                </div>
+                <Switch
+                  checked={highContrast}
+                  onCheckedChange={setHighContrast}
+                />
+              </div>
+
+              <div>
+                <label className={`block font-medium ${getTextColors()} mb-2`}>Font Weight</label>
+                <Select value={fontWeight} onValueChange={setFontWeight}>
+                  <SelectTrigger className="bg-black/20 border-white/20 text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-800 border-white/20 text-white">
+                    <SelectItem value="light">Light</SelectItem>
+                    <SelectItem value="normal">Normal</SelectItem>
+                    <SelectItem value="bold">Bold</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardContent>
@@ -200,6 +321,27 @@ const SettingsMenu = () => {
                   The quick brown fox jumps over the lazy dog. 🦕
                 </p>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Custom Text Option */}
+        <Card className={`${getCardStyle()} animate-fade-in shadow-2xl`} style={{ animationDelay: '0.5s' }}>
+          <CardHeader>
+            <CardTitle className={`${getTextColors()}`}>✏️ Custom Text</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center space-y-4">
+              <div className="text-4xl">📝</div>
+              <p className={`${getTextColors()} opacity-80`}>
+                Practice with your own custom text passages
+              </p>
+              <Button 
+                onClick={() => setCurrentPage('custom-text')}
+                className={`${getButtonStyle()} text-white font-semibold py-2 px-6 rounded-lg transition-all duration-200 shadow-lg transform hover:scale-105`}
+              >
+                Create Custom Practice
+              </Button>
             </div>
           </CardContent>
         </Card>
