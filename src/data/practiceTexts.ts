@@ -27,7 +27,7 @@ export const programmingLanguages = {
   css: { name: 'CSS', emoji: '🎨', extension: '.css' },
   react: { name: 'React', emoji: '⚛️', extension: '.jsx' }
 };
-//just testing
+
 // Beginner difficulty texts - simple words
 const beginnerTexts = {
   dinosaur: [
