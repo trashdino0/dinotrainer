@@ -1,7 +1,7 @@
 # DinoTrainer 🦖
 
 A modern, dinosaur-themed typing trainer inspired by [MonkeyType](https://monkeytype.com).  
-Built with React, TypeScript, and Vite for a fast and smooth typing practice experience.
+Built with React, TypeScript, and Vite for a fast and very smooth typing practice experience.
 
 ---
 
