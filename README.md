@@ -33,7 +33,7 @@ Built with React, TypeScript, and Vite for a fast and very smooth typing practic
 ### Installation
 
 \```bash
-git clone https://github.com/TrashDino69/dinotrainer.git
+git clone https://github.com/trashdino0/dinotrainer.git
 cd dinotrainer
 npm install
 \```
@@ -77,5 +77,5 @@ Contributions are welcome! Please open issues or pull requests with improvements
 
 ## Contact
 
-Created by [TrashDino69](https://github.com/TrashDino69).  
+Created by [trashdino](https://github.com/trashdino0).  
 Feel free to reach out with questions or feedback!
